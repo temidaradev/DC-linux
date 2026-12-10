@@ -52,5 +52,4 @@ obj-$(CONFIG_DRM_ITE_IT66121) += ite-it66121.o
 obj-y += analogix/
 obj-y += cadence/
 obj-y += imx/
-obj-y += innosilicon/
 obj-y += synopsys/
