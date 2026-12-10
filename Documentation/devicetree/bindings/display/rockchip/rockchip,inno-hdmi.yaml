@@ -16,6 +16,12 @@ properties:
       - rockchip,rk3036-inno-hdmi
       - rockchip,rk3128-inno-hdmi
 
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
   clocks:
     items:
       - description: The HDMI controller main clock
@@ -67,7 +73,6 @@ required:
   - ports
 
 allOf:
-  - $ref: ../bridge/innosilicon,inno-hdmi.yaml#
   - $ref: /schemas/sound/dai-common.yaml#
   - if:
       properties:
@@ -91,7 +96,7 @@ allOf:
       required:
         - power-domains
 
-unevaluatedProperties: false
+additionalProperties: false
 
 examples:
   - |
