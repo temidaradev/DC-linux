@@ -5,10 +5,49 @@
 
 /dts-v1/;
 #include "jh7110-common.dtsi"
+#include <dt-bindings/input/linux-event-codes.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/pwm/pwm.h>
 
 / {
 	model = "DeepComputing FML13V01";
 	compatible = "deepcomputing,fml13v01", "starfive,jh7110";
+
+	backlight: backlight {
+		compatible = "pwm-backlight";
+		/* The OpenCores PWM only drives inverted polarity. */
+		pwms = <&pwm0 0 5000000 PWM_POLARITY_INVERTED>;
+		brightness-levels = <0 255>;
+		num-interpolated-steps = <255>;
+		default-brightness-level = <200>;
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		switch-camera {
+			label = "Camera privacy switch";
+			linux,input-type = <EV_SW>;
+			linux,code = <SW_CAMERA_LENS_COVER>;
+			gpios = <&sysgpio 56 GPIO_ACTIVE_LOW>;
+			debounce-interval = <10>;
+		};
+
+		switch-mic {
+			label = "Microphone privacy switch";
+			linux,input-type = <EV_SW>;
+			linux,code = <SW_MUTE_DEVICE>;
+			gpios = <&sysgpio 59 GPIO_ACTIVE_LOW>;
+			debounce-interval = <10>;
+		};
+	};
+
+	rfkill-wifi {
+		compatible = "rfkill-gpio";
+		label = "Wi-Fi";
+		radio-type = "wlan";
+		shutdown-gpios = <&sysgpio 55 GPIO_ACTIVE_HIGH>;
+	};
 
 	sound1: snd-card1 {
 		compatible = "simple-audio-card";
@@ -65,6 +104,10 @@
 		status = "okay";
 	};
 
+	light-sensor@10 {
+		compatible = "capella,cm32181";
+		reg = <0x10>;
+	};
 };
 
 &i2srx {
@@ -114,12 +157,79 @@
 	status = "okay";
 };
 
+&pwm0 {
+	pinctrl-0 = <&backlight_pwm_pins>;
+	status = "okay";
+};
+
+&spi1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&spi1_pins>;
+	cs-gpios = <&sysgpio 57 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	cros_ec: ec@0 {
+		compatible = "google,cros-ec-spi";
+		reg = <0>;
+		interrupts-extended = <&sysgpio 26 IRQ_TYPE_LEVEL_LOW>;
+		spi-max-frequency = <1000000>;
+		google,cros-ec-spi-pre-delay = <10>;
+		google,cros-ec-spi-msg-delay = <10>;
+
+		keyboard-controller {
+			compatible = "google,cros-ec-keyb-switches";
+		};
+	};
+};
+
 &pciephy0 {
 	starfive,sys-syscon = <&sys_syscon 0x18>;
 	starfive,stg-syscon = <&stg_syscon 0x148 0x1f4>;
 };
 
 &sysgpio {
+	backlight_pwm_pins: backlight-pwm-0 {
+		pwm-pins {
+			pinmux = <GPIOMUX(22, GPOUT_SYS_PWM_CHANNEL0,
+					      GPOEN_SYS_PWM0_CHANNEL0,
+					      GPI_NONE)>;
+			bias-disable;
+			drive-strength = <12>;
+			input-disable;
+			input-schmitt-disable;
+			slew-rate = <0>;
+		};
+	};
+
+	spi1_pins: spi1-0 {
+		mosi-pins {
+			pinmux = <GPIOMUX(39, GPOUT_SYS_SPI1_TXD,
+					      GPOEN_ENABLE,
+					      GPI_NONE)>;
+			bias-disable;
+			input-disable;
+			input-schmitt-disable;
+		};
+
+		miso-pins {
+			pinmux = <GPIOMUX(36, GPOUT_LOW,
+					      GPOEN_DISABLE,
+					      GPI_SYS_SPI1_RXD)>;
+			bias-pull-up;
+			input-enable;
+			input-schmitt-enable;
+		};
+
+		sck-pins {
+			pinmux = <GPIOMUX(58, GPOUT_SYS_SPI1_CLK,
+					      GPOEN_ENABLE,
+					      GPI_SYS_SPI1_CLK)>;
+			bias-disable;
+			input-disable;
+			input-schmitt-disable;
+		};
+	};
+
 	i2srx_pins: i2srx-0 {
 		clk-sd-pins {
 			pinmux = <GPIOMUX(38, GPOUT_LOW,
