@@ -212,6 +212,20 @@ static const struct jh7110_pll_preset jh7110_pll0_presets[] = {
 		.prediv = 2,
 		.postdiv1 = 0,
 		.mode = JH7110_PLL_MODE_INTEGER,
+	}, {
+		/* Overclock: 24 MHz * 1625 / 24. Still 13 x 125 MHz for USB/GMAC. */
+		.freq = 1625000000,
+		.fbdiv = 1625,
+		.prediv = 24,
+		.postdiv1 = 0,
+		.mode = JH7110_PLL_MODE_INTEGER,
+	}, {
+		/* Overclock: 24 MHz * 875 / 12. Still 14 x 125 MHz for USB/GMAC. */
+		.freq = 1750000000,
+		.fbdiv = 875,
+		.prediv = 12,
+		.postdiv1 = 0,
+		.mode = JH7110_PLL_MODE_INTEGER,
 	},
 };
 
